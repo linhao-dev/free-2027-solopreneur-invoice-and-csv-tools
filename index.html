@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Offline PDF Invoice Generator — Free 2027 Solopreneur Kit</title>
+<style>
+  :root { --bg:#F1F5F9; --card:#FFFFFF; --ink:#0F172A; --muted:#64748B; --accent:#0F4C5C; --line:#CBD5E1; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--ink); padding: 28px; }
+  .toolbar { max-width: 860px; margin: 0 auto 16px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .btn { background: var(--accent); color:#fff; border:none; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer; font-size:13px; }
+  .btn.sec { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .sheet { max-width: 860px; margin: 0 auto; background: var(--card); border-radius: 12px; padding: 36px; box-shadow: 0 8px 30px rgba(15,23,42,0.08); }
+  .top { display:flex; justify-content:space-between; gap:24px; border-bottom:3px solid var(--accent); padding-bottom:20px; margin-bottom:24px; }
+  h1 { font-size: 30px; color: var(--accent); letter-spacing: 1px; }
+  input, textarea { border:1px solid transparent; background:transparent; font: inherit; color:inherit; padding:4px 6px; border-radius:5px; width:100%; }
+  input:hover, textarea:hover, input:focus, textarea:focus { border-color: var(--line); background:#F8FAFC; outline:none; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:24px; }
+  .lbl { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:4px; }
+  table { width:100%; border-collapse:collapse; margin-bottom:20px; }
+  th { background:var(--accent); color:#fff; text-align:left; padding:10px; font-size:12px; }
+  td { border-bottom:1px solid #E2E8F0; padding:8px; font-size:13px; }
+  .num { text-align:right; }
+  .totals { width:300px; margin-left:auto; }
+  .tot-row { display:flex; justify-content:space-between; padding:6px 0; font-size:14px; }
+  .tot-grand { border-top:2px solid var(--accent); font-size:18px; font-weight:800; color:var(--accent); padding-top:10px; margin-top:6px; }
+  .footer-promo { max-width: 860px; margin: 16px auto 0; text-align: center; font-size: 12px; color: var(--muted); }
+  .footer-promo a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .footer-promo a:hover { text-decoration: underline; }
+  @media print { body { background:#fff; padding:0; } .toolbar, .no-print { display:none !important; } .sheet { box-shadow:none; } }
+</style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <strong>Offline PDF Invoice Generator (100% Local · Auto-Saved)</strong>
+    <div>
+      <button class="btn sec" onclick="resetDemo()">Reset Sample</button>
+      <button class="btn sec" onclick="addRow()">+ Add Line Item</button>
+      <button class="btn" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </div>
+  <div class="sheet">
+    <div class="top">
+      <div style="flex:1">
+        <input id="bizName" value="Your Business / Studio Name" style="font-size:20px;font-weight:800;" />
+        <input id="bizAddr" value="Street Address, City, State, ZIP" style="font-size:13px;color:#64748B;" />
+        <input id="bizEmail" value="billing@yourbusiness.com" style="font-size:13px;color:#64748B;" />
+      </div>
+      <div style="text-align:right;width:240px;">
+        <h1>INVOICE</h1>
+        <input id="invNum" value="INV-2027-001" style="text-align:right;font-weight:700;" />
+        <input id="invDate" value="Date: Jan 15, 2027 | Due: Net 15" style="text-align:right;font-size:12px;color:#64748B;" />
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <div class="lbl">Bill To</div>
+        <input id="clientName" value="Client Company Name" style="font-weight:700;" />
+        <input id="clientEmail" value="accounts@clientcompany.com" style="font-size:13px;color:#64748B;" />
+      </div>
+      <div>
+        <div class="lbl">Payment Instructions</div>
+        <textarea id="payNote" rows="2" style="font-size:13px;color:#334155;">PayPal / ACH / Bank Transfer — Thank you for your business.</textarea>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Description</th><th style="width:90px">Qty</th><th style="width:120px">Rate ($)</th><th style="width:120px;text-align:right">Amount</th><th class="no-print" style="width:40px"></th></tr></thead>
+      <tbody id="items"></tbody>
+    </table>
+    <div class="totals">
+      <div class="tot-row"><span>Subtotal</span><strong id="subTot">$0.00</strong></div>
+      <div class="tot-row"><span>Tax Rate (%) <input id="taxRate" type="number" value="0" style="width:65px;display:inline;border:1px solid #CBD5E1;text-align:right;" oninput="recalc()"/></span><strong id="taxAmt">$0.00</strong></div>
+      <div class="tot-row tot-grand"><span>Total Due</span><span id="grandTot">$0.00</span></div>
+    </div>
+  </div>
+  <div class="footer-promo no-print">
+    100% Offline &amp; Open Source (MIT) · Need full P&amp;L, tax prep &amp; cashflow spreadsheets?
+    <a href="https://payhip.com/b/72RDY" target="_blank" rel="noopener">Get the 2027 Small Business Bookkeeping &amp; Tax Prep System ($24.99) →</a>
+  </div>
+<script>
+const KEY = "inv_gen_2027_v1";
+const DEFAULT_ROWS = [{desc:"Website Redesign & Speed Optimization", qty:1, rate:495}, {desc:"Quarterly Bookkeeping Setup", qty:1, rate:150}];
+let rows = DEFAULT_ROWS.map(r => ({...r}));
+function escAttr(str){
+  return String(str).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function saveState(){
+  const fields = ["bizName","bizAddr","bizEmail","invNum","invDate","clientName","clientEmail","payNote","taxRate"];
+  const obj = { rows };
+  fields.forEach(id => obj[id] = document.getElementById(id).value);
+  try{ localStorage.setItem(KEY, JSON.stringify(obj)); }catch(e){}
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return;
+    const obj = JSON.parse(raw);
+    if(Array.isArray(obj.rows)) rows = obj.rows;
+    Object.keys(obj).forEach(k => { if(k!=="rows" && document.getElementById(k)) document.getElementById(k).value = obj[k]; });
+  }catch(e){}
+}
+function resetDemo(){
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  location.reload();
+}
+function renderRows(){
+  const tb = document.getElementById("items");
+  tb.innerHTML = rows.map((r,i)=>`<tr>
+    <td><input value="${escAttr(r.desc)}" oninput="rows[${i}].desc=this.value;saveState()"/></td>
+    <td><input type="number" value="${r.qty}" oninput="rows[${i}].qty=parseFloat(this.value)||0;recalc()"/></td>
+    <td><input type="number" value="${r.rate}" oninput="rows[${i}].rate=parseFloat(this.value)||0;recalc()"/></td>
+    <td class="num" id="amt_${i}">$${(r.qty*r.rate).toFixed(2)}</td>
+    <td class="no-print"><button onclick="rows.splice(${i},1);renderRows()" style="border:none;background:none;color:#EF4444;cursor:pointer;">✕</button></td>
+  </tr>`).join("");
+  recalc();
+}
+function addRow(){ rows.push({desc:"New Service Item", qty:1, rate:100}); renderRows(); }
+function recalc(){
+  rows.forEach((r,i)=>{ const el=document.getElementById("amt_"+i); if(el) el.textContent="$"+(r.qty*r.rate).toFixed(2); });
+  const sub = rows.reduce((s,r)=>s + (r.qty*r.rate), 0);
+  const tr = parseFloat(document.getElementById("taxRate").value)||0;
+  const tax = sub * (tr/100);
+  document.getElementById("subTot").textContent = "$" + sub.toFixed(2);
+  document.getElementById("taxAmt").textContent = "$" + tax.toFixed(2);
+  document.getElementById("grandTot").textContent = "$" + (sub+tax).toFixed(2);
+  saveState();
+}
+document.querySelectorAll("input,textarea").forEach(el => el.addEventListener("input", saveState));
+loadState(); renderRows();
+</script>
+</body>
+</html>
